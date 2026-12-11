@@ -1,0 +1,60 @@
+{{- if .Values.migration.enabled }}
+# 앱 설치·업그레이드에 앞서 한 번 실행하고 종료하는 DB 마이그레이션 작업입니다.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-migration
+  annotations:
+    # Job이 성공해야 Helm이 Deployment 등 일반 리소스를 생성·갱신합니다.
+    helm.sh/hook: pre-install,pre-upgrade
+    # 결과와 로그는 남기고, 다음 배포에서 이전 Job을 지운 뒤 다시 실행합니다.
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  # 오류를 자동 반복하지 않고 배포 실패로 표시해 원인을 확인하도록 합니다.
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        # API Service의 instance selector와 일치시키지 않아 요청을 받지 않게 합니다.
+        app.kubernetes.io/component: migration
+    spec:
+      # 작업 프로세스가 끝나면 같은 컨테이너를 다시 시작하지 않습니다.
+      restartPolicy: Never
+      containers:
+        - name: migration
+          # API와 같은 이미지 안의 Alembic 파일을 사용합니다.
+          image: {{ printf "%s:%s" (required "image.repository를 지정해 주세요." .Values.image.repository) (required "image.tag를 지정해 주세요." .Values.image.tag) | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command:
+            {{- required "migration.command를 지정해 주세요." .Values.migration.command | toYaml | nindent 12 }}
+          {{- with .Values.env }}
+          # API와 같은 설정을 사용해 대상 DB와 키 파일 경로를 일치시킵니다.
+          env:
+            {{- range $name, $value := . }}
+            - name: {{ $name | quote }}
+              value: {{ $value | quote }}
+            {{- end }}
+          {{- end }}
+          {{- with .Values.existingSecretPurpose }}
+          envFrom:
+            - secretRef:
+                name: {{ printf "%s-%s-secret" $.Release.Name . | quote }}
+          {{- end }}
+          {{- with .Values.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.secretFiles }}
+          # 현재 Identity 설정은 Alembic 실행 시에도 PEM 파일 존재를 검사합니다.
+          volumeMounts:
+            - name: secret-files
+              mountPath: {{ required "secretFiles.mountPath를 지정해 주세요." .mountPath | quote }}
+              readOnly: true
+          {{- end }}
+      {{- with .Values.secretFiles }}
+      volumes:
+        - name: secret-files
+          secret:
+            secretName: {{ printf "%s-%s-secret" $.Release.Name (required "secretFiles.purpose를 지정해 주세요." .purpose) | quote }}
+      {{- end }}
+{{- end }}

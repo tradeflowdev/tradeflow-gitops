@@ -1,0 +1,49 @@
+# 공통 Chart를 로컬 Identity용으로 덮어쓸 값입니다.
+image:
+  # 이후 docker build와 kind load에서 사용할 이미지 이름·태그입니다.
+  repository: tradeflow-identity
+  tag: local
+  # 레지스트리에 접근하지 않습니다. kind 노드에 이미지를 먼저 로드해야 합니다.
+  pullPolicy: Never
+
+# 앱·Service 포트는 공통 기본값 8000을 사용합니다.
+
+env:
+  # 로컬 HTTP 환경에서 Refresh Cookie를 사용할 수 있도록 지정합니다.
+  TRADEFLOW_IDENTITY_ENVIRONMENT: local
+  # 키 내용 대신 컨테이너 내부 파일 경로를 전달합니다.
+  TRADEFLOW_IDENTITY_JWT_PRIVATE_KEY_PATH: /app/.secrets/jwt-private.pem
+  TRADEFLOW_IDENTITY_JWT_PUBLIC_KEY_PATH: /app/.secrets/jwt-public.pem
+
+# release 이름에 용도를 붙여 identity-env-secret을 참조합니다.
+existingSecretPurpose: env
+
+# 이후 PEM 두 파일로 생성할 Secret을 읽기 전용 디렉터리로 연결합니다.
+secretFiles:
+  purpose: jwt
+  mountPath: /app/.secrets
+
+# CPU·메모리 수치는 아직 미정입니다. 결정 후 requests·limits를 작성합니다.
+resources: {}
+
+# kubelet이 Pod의 앱 포트로 직접 요청합니다. DB 연결은 검사하지 않습니다.
+# 주기·타임아웃·실패 횟수는 명시하지 않아 Kubernetes 기본값을 사용합니다.
+livenessProbe:
+  httpGet:
+    path: /health/live
+    port: http
+
+# DB 확인에 실패하면 Service의 전달 대상에서 제외합니다.
+readinessProbe:
+  httpGet:
+    path: /health/ready
+    port: http
+  periodSeconds: 10
+  timeoutSeconds: 1
+  failureThreshold: 3
+  successThreshold: 1
+
+# API Pod마다 실행하지 않고 배포 전 별도 Job에서 최신 DB 변경 이력을 적용합니다.
+migration:
+  enabled: true
+  command: ["alembic", "upgrade", "head"]

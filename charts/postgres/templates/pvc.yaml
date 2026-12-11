@@ -1,0 +1,19 @@
+# PostgreSQL의 DB 파일을 보관할 영구 저장 공간을 요청합니다.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  # postgres라는 release로 설치하면 PVC 이름은 postgres-data-pvc가 됩니다.
+  name: {{ .Release.Name }}-data-pvc
+  annotations:
+    # Helm으로 DB를 제거하더라도 PVC를 남겨 실수로 데이터를 지우지 않게 합니다.
+    # PVC 직접 삭제나 kind 클러스터 삭제까지 막는 설정은 아닙니다.
+    helm.sh/resource-policy: keep
+spec:
+  # 하나의 노드에서 읽고 쓰는 방식입니다. 단일 PostgreSQL Pod에 사용합니다.
+  accessModes:
+    - ReadWriteOnce
+  # storageClassName을 생략해 클러스터의 기본 StorageClass를 사용합니다.
+  # 현재 kind에서는 standard이며 local-path provisioner가 저장 공간을 준비합니다.
+  resources:
+    requests:
+      storage: {{ .Values.persistence.size | quote }}

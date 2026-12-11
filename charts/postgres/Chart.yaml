@@ -1,0 +1,10 @@
+# Helm Chart 파일 형식입니다. Kubernetes 리소스의 apiVersion과는 별개입니다.
+apiVersion: v2
+
+# kind에서 사용할 로컬 PostgreSQL 전용 Chart입니다. EKS에서는 RDS로 대체합니다.
+name: postgres
+description: TradeFlow 로컬 개발용 PostgreSQL 배포 Chart
+type: application
+
+# DB 엔진 버전이 아니라 이 Chart 자체의 버전입니다.
+version: 0.1.0

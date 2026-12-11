@@ -1,0 +1,15 @@
+# StatefulSet Pod의 고정 DNS 이름을 제공하는 전용 Service입니다.
+# 앱의 DB 접속에는 별도로 만든 postgres Service를 사용합니다.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-headless
+spec:
+  # 가상 IP 없이 Pod 주소를 DNS로 제공합니다.
+  clusterIP: None
+  selector:
+    app.kubernetes.io/instance: {{ .Release.Name | quote }}
+  ports:
+    - name: postgres
+      port: {{ .Values.service.port }}
+      targetPort: {{ .Values.containerPort }}

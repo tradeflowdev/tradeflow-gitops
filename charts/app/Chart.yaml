@@ -1,0 +1,13 @@
+# Helm Chart 메타데이터 형식입니다. v2는 Helm 3·4에서 사용하는 형식입니다.
+apiVersion: v2
+
+# 여러 서비스가 재사용하는 Chart입니다. 서비스별 release 이름은 설치 시 지정합니다.
+name: app
+description: TradeFlow 서비스를 독립적으로 배포하기 위한 공통 Chart
+type: application
+
+# Chart 자체의 버전입니다. 배포 템플릿·기본 설정 변경에 맞춰 관리합니다.
+version: 0.1.0
+
+# 서비스마다 앱 버전이 다르므로 appVersion은 지정하지 않습니다.
+# 실제 이미지 태그는 이후 서비스별 values에서 관리합니다.

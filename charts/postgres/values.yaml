@@ -1,0 +1,24 @@
+# PostgreSQL 16 공식 이미지에 프로젝트 규칙의 이미지 이름을 붙여 사용합니다.
+# DB 이전과 엔진의 메이저 버전 업그레이드를 동시에 진행하지 않습니다.
+image:
+  repository: tradeflow-postgres
+  tag: "16"
+  # 로컬 이미지 준비 스크립트로 빌드 후 kind에 로드합니다.
+  pullPolicy: IfNotPresent
+
+# PostgreSQL이 컨테이너 내부에서 접속을 받는 기본 포트입니다.
+containerPort: 5432
+
+# 관리자 비밀번호 등 PostgreSQL 환경변수를 담을 기존 Secret 이름입니다.
+# 비워두면 release 이름에 -env-secret을 붙입니다. 실제 값은 Git에 넣지 않습니다.
+existingSecret: ""
+
+service:
+  # 클러스터 안의 앱이 postgres:5432로 접속하도록 사용할 설정입니다.
+  # Mac의 localhost:5432를 공개하는 설정은 아닙니다.
+  port: 5432
+
+persistence:
+  # 이후 PVC가 요청할 저장 공간입니다. Pod 재생성 후에도 DB 파일을 재사용합니다.
+  # kind의 local-path에서는 실제 디스크 사용량의 엄격한 상한을 의미하지 않습니다.
+  size: 1Gi

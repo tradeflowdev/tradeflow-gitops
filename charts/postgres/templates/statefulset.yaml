@@ -1,0 +1,51 @@
+# 고정된 Pod 이름과 영구 저장 공간을 사용하는 PostgreSQL 실행 구성입니다.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ .Release.Name }}
+spec:
+  # Pod의 고정 DNS 이름에 사용할 Headless Service와 연결합니다.
+  serviceName: {{ .Release.Name }}-headless
+  # 단일 DB 서버입니다. 복제·동기화 구성 없이 이 숫자만 늘리면 안 됩니다.
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name | quote }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: {{ .Release.Name | quote }}
+    spec:
+      containers:
+        - name: postgres
+          image: {{ printf "%s:%s" .Values.image.repository .Values.image.tag | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: postgres
+              containerPort: {{ .Values.containerPort }}
+          env:
+            # 볼륨 루트의 부가 파일과 DB 파일이 섞이지 않도록 하위 경로를 사용합니다.
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          # 이후 생성할 Secret에서 관리자 비밀번호 등 초기화 설정을 읽습니다.
+          envFrom:
+            - secretRef:
+                name: {{ default (printf "%s-env-secret" .Release.Name) .Values.existingSecret | quote }}
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+            # PostgreSQL 공식 이미지가 빈 저장소를 초기화할 때만 실행하는 디렉터리입니다.
+            - name: init-scripts
+              mountPath: /docker-entrypoint-initdb.d
+              readOnly: true
+      volumes:
+        # 앞서 작성한 PVC를 연결해 Pod 교체 시에도 같은 DB 파일을 사용합니다.
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ .Release.Name }}-data-pvc
+        # ConfigMap의 key가 파일 이름, value가 스크립트 내용이 됩니다.
+        - name: init-scripts
+          configMap:
+            name: {{ .Release.Name }}-init-config
+            # 실행 가능한 읽기 전용 파일로 제공해 별도 Bash 프로세스에서 실행합니다.
+            defaultMode: 0555

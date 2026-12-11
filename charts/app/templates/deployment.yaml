@@ -1,0 +1,75 @@
+# 지정한 개수의 앱 Pod를 유지하고 이미지 변경 시 새 Pod로 교체합니다.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  # Service와 같은 release 이름을 사용합니다. 리소스 종류가 달라 충돌하지 않습니다.
+  name: {{ .Release.Name }}
+  labels:
+    app.kubernetes.io/instance: {{ .Release.Name | quote }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  # 이 Deployment가 관리할 Pod를 라벨로 선택합니다.
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name | quote }}
+  template:
+    metadata:
+      # Deployment의 selector와 Service의 selector에 모두 일치하도록 맞춥니다.
+      labels:
+        app.kubernetes.io/instance: {{ .Release.Name | quote }}
+    spec:
+      containers:
+        - name: app
+          # required는 이미지 설정이 비어 있으면 YAML 생성 단계에서 오류를 냅니다.
+          image: {{ printf "%s:%s" (required "image.repository를 지정해 주세요." .Values.image.repository) (required "image.tag를 지정해 주세요." .Values.image.tag) | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          # 실행 명령은 이미지의 Dockerfile CMD를 사용합니다.
+          # 포트 선언 자체가 앱을 실행하거나 호스트 포트를 공개하지는 않습니다.
+          ports:
+            - name: http
+              containerPort: {{ .Values.containerPort }}
+              protocol: TCP
+          {{- with .Values.livenessProbe }}
+          # 연속 실패 시 kubelet이 이 컨테이너를 재시작합니다.
+          livenessProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.readinessProbe }}
+          # 실패하면 새 요청 전달에서 제외하며 컨테이너를 재시작하지 않습니다.
+          readinessProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.env }}
+          # 일반 환경변수만 주입합니다. Secret과 같은 이름의 변수는 여기에 중복하지 않습니다.
+          env:
+            {{- range $name, $value := . }}
+            - name: {{ $name | quote }}
+              value: {{ $value | quote }}
+            {{- end }}
+          {{- end }}
+          {{- with .Values.existingSecretPurpose }}
+          # Secret 안의 각 key를 환경변수 이름으로, 해당 value를 환경변수 값으로 읽습니다.
+          # optional을 지정하지 않아 Secret이 없으면 컨테이너 실행이 차단됩니다.
+          envFrom:
+            - secretRef:
+                name: {{ printf "%s-%s-secret" $.Release.Name . | quote }}
+          {{- end }}
+          {{- with .Values.resources }}
+          # 수치를 지정한 경우에만 리소스 요청량·상한을 반영합니다.
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.secretFiles }}
+          # 아래 volumes에서 정의한 Secret을 컨테이너 안의 파일로 연결합니다.
+          volumeMounts:
+            - name: secret-files
+              mountPath: {{ required "secretFiles.mountPath를 지정해 주세요." .mountPath | quote }}
+              readOnly: true
+          {{- end }}
+      {{- with .Values.secretFiles }}
+      # 같은 namespace에 있는 Secret을 Pod의 볼륨으로 사용합니다.
+      volumes:
+        - name: secret-files
+          secret:
+            secretName: {{ printf "%s-%s-secret" $.Release.Name (required "secretFiles.purpose를 지정해 주세요." .purpose) | quote }}
+      {{- end }}

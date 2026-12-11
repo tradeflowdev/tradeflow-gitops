@@ -1,0 +1,9 @@
+# 비밀값이 없는 초기화 스크립트를 컨테이너에 전달합니다. 비밀번호는 포함하지 않습니다.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-init-config
+data:
+  # files/의 스크립트를 파일 내용으로 넣습니다. 환경변수는 DB 초기화 시 읽습니다.
+  10-databases.sh: |
+    {{- .Files.Get "files/init-databases.sh" | nindent 4 }}

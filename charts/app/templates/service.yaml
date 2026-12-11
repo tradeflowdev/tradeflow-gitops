@@ -1,0 +1,19 @@
+# 다른 Pod가 앱에 접근할 고정 이름과 포트를 제공합니다.
+apiVersion: v1
+kind: Service
+metadata:
+  # 같은 Chart도 release 이름에 따라 identity·strategy 등으로 각각 생성됩니다.
+  name: {{ .Release.Name }}
+  labels:
+    app.kubernetes.io/instance: {{ .Release.Name | quote }}
+spec:
+  type: {{ .Values.service.type }}
+  # 이후 Deployment의 Pod에 같은 label을 붙여 연결합니다.
+  selector:
+    app.kubernetes.io/instance: {{ .Release.Name | quote }}
+  ports:
+    - name: http
+      protocol: TCP
+      # Service가 요청받는 포트와 실제 앱에 전달할 포트입니다.
+      port: {{ .Values.service.port }}
+      targetPort: {{ .Values.containerPort }}
