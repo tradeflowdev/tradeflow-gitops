@@ -31,6 +31,8 @@ existingSecretPurpose: ""
 # 파일로 읽을 기존 Secret의 용도(purpose)와 컨테이너 내부 경로(mountPath)입니다.
 # 예: jwt → {release}-jwt-secret. 서비스 이름은 release에서 가져옵니다.
 # 필요한 서비스만 설정합니다. Secret의 각 key가 파일 이름이 됩니다.
+# additionalPurposes: [encryption]처럼 추가 Secret을 같은 디렉터리에 합칠 수 있습니다.
+# 합쳐지는 Secret 사이에는 파일 이름이 중복되지 않아야 합니다.
 secretFiles: {}
 
 # CPU·메모리 요청량과 상한은 환경별로 설정합니다.

@@ -14,13 +14,16 @@ env:
   # 키 내용 대신 컨테이너 내부 파일 경로를 전달합니다.
   TRADEFLOW_IDENTITY_JWT_PRIVATE_KEY_PATH: /app/.secrets/jwt-private.pem
   TRADEFLOW_IDENTITY_JWT_PUBLIC_KEY_PATH: /app/.secrets/jwt-public.pem
+  # 로컬 데이터 키를 보호하는 마스터 키이며 JWT PEM과 용도가 다릅니다.
+  TRADEFLOW_IDENTITY_LOCAL_MASTER_KEY_PATH: /app/.secrets/upbit-master.key
 
 # release 이름에 용도를 붙여 identity-env-secret을 참조합니다.
 existingSecretPurpose: env
 
-# 이후 PEM 두 파일로 생성할 Secret을 읽기 전용 디렉터리로 연결합니다.
+# JWT와 암호화 키 Secret을 하나의 읽기 전용 디렉터리에 연결합니다.
 secretFiles:
   purpose: jwt
+  additionalPurposes: [encryption]
   mountPath: /app/.secrets
 
 # CPU·메모리 수치는 아직 미정입니다. 결정 후 requests·limits를 작성합니다.

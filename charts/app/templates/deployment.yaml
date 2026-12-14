@@ -67,9 +67,15 @@ spec:
               readOnly: true
           {{- end }}
       {{- with .Values.secretFiles }}
-      # 같은 namespace에 있는 Secret을 Pod의 볼륨으로 사용합니다.
+      # 여러 Secret의 파일을 하나의 읽기 전용 디렉터리에 모읍니다.
       volumes:
         - name: secret-files
-          secret:
-            secretName: {{ printf "%s-%s-secret" $.Release.Name (required "secretFiles.purpose를 지정해 주세요." .purpose) | quote }}
+          projected:
+            sources:
+              - secret:
+                  name: {{ printf "%s-%s-secret" $.Release.Name (required "secretFiles.purpose를 지정해 주세요." .purpose) | quote }}
+              {{- range .additionalPurposes }}
+              - secret:
+                  name: {{ printf "%s-%s-secret" $.Release.Name . | quote }}
+              {{- end }}
       {{- end }}
