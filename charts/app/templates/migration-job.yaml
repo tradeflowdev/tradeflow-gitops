@@ -54,7 +54,14 @@ spec:
       {{- with .Values.secretFiles }}
       volumes:
         - name: secret-files
-          secret:
-            secretName: {{ printf "%s-%s-secret" $.Release.Name (required "secretFiles.purpose를 지정해 주세요." .purpose) | quote }}
+          # API와 같은 파일 구성을 사용해 설정의 파일 존재 검증을 통과시킵니다.
+          projected:
+            sources:
+              - secret:
+                  name: {{ printf "%s-%s-secret" $.Release.Name (required "secretFiles.purpose를 지정해 주세요." .purpose) | quote }}
+              {{- range .additionalPurposes }}
+              - secret:
+                  name: {{ printf "%s-%s-secret" $.Release.Name . | quote }}
+              {{- end }}
       {{- end }}
 {{- end }}
