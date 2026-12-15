@@ -1,0 +1,36 @@
+# PR에서 Helm 선언을 검사합니다. 클러스터에 설치·업그레이드하지 않습니다.
+name: CI
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  helm-checks:
+    name: Helm lint and render
+    runs-on: ubuntu-24.04
+    steps:
+      - name: 코드 가져오기
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Helm 준비
+        uses: azure/setup-helm@v5
+        with:
+          # 현재 로컬에서 검증한 버전을 동일하게 사용합니다.
+          version: v4.2.2
+      - name: Identity Chart 검사
+        run: helm lint charts/app -f values/local/identity.yaml
+      - name: Identity manifest 렌더링
+        # 비밀값 없이 Secret 이름만 참조하며, 잘못된 템플릿은 여기서 실패합니다.
+        run: helm template identity charts/app -f values/local/identity.yaml --namespace tradeflow > /dev/null
+      - name: PostgreSQL Chart 검사
+        run: helm lint charts/postgres
+      - name: PostgreSQL manifest 렌더링
+        run: helm template postgres charts/postgres --namespace tradeflow > /dev/null
