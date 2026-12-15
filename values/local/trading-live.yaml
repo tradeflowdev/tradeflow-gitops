@@ -1,0 +1,26 @@
+# 실전 Trading은 공통 Chart의 독립 release로 실행합니다. 모의 프로세스와 분리합니다.
+image:
+  repository: tradeflow-trading
+  tag: local
+  pullPolicy: Never
+
+env:
+  TRADEFLOW_TRADING_MODE: live
+  TRADEFLOW_TRADING_IDENTITY_BASE_URL: http://identity:8000
+
+# 자신의 DB URL·Identity 호출용·Asset 요청 검증용 인증값만 포함합니다.
+existingSecretPurpose: env
+
+# 키 파일을 마운트하지 않습니다. Identity에서 받은 Upbit 키는 요청 중 메모리에서만 사용합니다.
+secretFiles: {}
+resources: {}
+
+# 현재 잔고 조회는 자체 DB를 사용하지 않습니다. 생존 검사에 외부 서비스를 포함하지 않습니다.
+livenessProbe:
+  httpGet:
+    path: /health/live
+    port: http
+
+# 이번 조회 경로에는 테이블 변경이 없어 마이그레이션을 실행하지 않습니다.
+migration:
+  enabled: false

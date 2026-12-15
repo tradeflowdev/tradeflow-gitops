@@ -32,5 +32,12 @@ jobs:
         run: helm template identity charts/app -f values/local/identity.yaml --namespace tradeflow > /dev/null
       - name: PostgreSQL Chart 검사
         run: helm lint charts/postgres
+      - name: 실전 Trading·Asset Chart 검사
+        # 서비스별 release·환경 설정을 각각 검사합니다.
+        run: |
+          helm lint charts/app -f values/local/trading-live.yaml
+          helm template trading-live charts/app -f values/local/trading-live.yaml --namespace tradeflow > /dev/null
+          helm lint charts/app -f values/local/asset-live.yaml
+          helm template asset-live charts/app -f values/local/asset-live.yaml --namespace tradeflow > /dev/null
       - name: PostgreSQL manifest 렌더링
         run: helm template postgres charts/postgres --namespace tradeflow > /dev/null

@@ -1,0 +1,30 @@
+# 실전 Asset은 별도 release·DB 계정으로 실행하며 실전 Trading을 통해 잔고를 조회합니다.
+image:
+  repository: tradeflow-asset
+  tag: local
+  pullPolicy: Never
+
+env:
+  TRADEFLOW_ASSET_MODE: live
+  TRADEFLOW_ASSET_TRADING_BASE_URL: http://trading-live:8000
+  TRADEFLOW_ASSET_JWT_PUBLIC_KEY_PATH: /app/.secrets/jwt-public.pem
+  TRADEFLOW_ASSET_JWT_ISSUER: tradeflow-identity
+  TRADEFLOW_ASSET_JWT_AUDIENCE: tradeflow-api
+
+# 자신의 DB URL·Trading 호출용 인증값만 읽습니다.
+existingSecretPurpose: env
+
+# Identity 개인키 대신 로그인 검증용 공개키 한 파일만 읽습니다.
+secretFiles:
+  purpose: jwt
+  mountPath: /app/.secrets
+
+resources: {}
+livenessProbe:
+  httpGet:
+    path: /health/live
+    port: http
+
+# 현재 공개 잔고 조회는 DB에 저장하지 않아 기존 테이블을 변경하지 않습니다.
+migration:
+  enabled: false
