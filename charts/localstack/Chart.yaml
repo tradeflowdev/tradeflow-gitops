@@ -1,0 +1,6 @@
+# 앱 Chart에 로컬 AWS 에뮬레이터의 저장소·설정을 섞지 않고 독립 release로 관리합니다.
+apiVersion: v2
+name: localstack
+description: TradeFlow kind 전용 LocalStack 배포
+type: application
+version: 0.1.0

@@ -1,0 +1,8 @@
+# 실제 업무 계약과 분리한 로컬 검증용 시작 훅입니다. 비밀값을 포함하지 않습니다.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-init-config
+data:
+  init-sqs.sh: |
+{{ .Files.Get "files/init-sqs.sh" | indent 4 }}

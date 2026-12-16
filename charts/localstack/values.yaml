@@ -1,0 +1,14 @@
+# 이미지 버전과 사용자가 정한 용량·포트는 환경별 values에서 지정합니다.
+image:
+  repository: ""
+  tag: ""
+  pullPolicy: IfNotPresent
+
+service:
+  port: null
+
+persistence:
+  size: ""
+
+# 아직 CPU·메모리 수치를 정하지 않았습니다.
+resources: {}
