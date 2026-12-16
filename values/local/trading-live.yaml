@@ -1,12 +1,14 @@
 # 실전 Trading은 공통 Chart의 독립 release로 실행합니다. 모의 프로세스와 분리합니다.
 image:
   repository: tradeflow-trading
-  tag: tf17-378da8f
+  tag: tf18
   pullPolicy: Never
 
 env:
   TRADEFLOW_TRADING_MODE: live
   TRADEFLOW_TRADING_IDENTITY_BASE_URL: http://identity:8000
+  # 자금 예약은 별도 쓰기 인증값으로 Asset 내부 API에 요청합니다.
+  TRADEFLOW_TRADING_FUNDING_BASE_URL: http://asset-live:8000
 
 # 자신의 DB URL·Identity 호출용·Asset 요청 검증용 인증값만 포함합니다.
 existingSecretPurpose: env

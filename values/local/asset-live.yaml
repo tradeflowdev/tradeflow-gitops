@@ -1,7 +1,7 @@
 # 실전 Asset은 별도 release·DB 계정으로 실행하며 실전 Trading을 통해 잔고를 조회합니다.
 image:
   repository: tradeflow-asset
-  tag: tf17-0565702
+  tag: tf18
   pullPolicy: Never
 
 env:
