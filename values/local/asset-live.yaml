@@ -1,7 +1,7 @@
 # 실전 Asset은 별도 release·DB 계정으로 실행하며 실전 Trading을 통해 잔고를 조회합니다.
 image:
   repository: tradeflow-asset
-  tag: local
+  tag: tf17-0565702
   pullPolicy: Never
 
 env:
@@ -25,6 +25,7 @@ livenessProbe:
     path: /health/live
     port: http
 
-# 현재 공개 잔고 조회는 DB에 저장하지 않아 기존 테이블을 변경하지 않습니다.
+# 기존 자산 테이블과 공통 메시징 테이블을 앱 배포 전에 적용합니다.
 migration:
-  enabled: false
+  enabled: true
+  command: ["alembic", "upgrade", "head"]
