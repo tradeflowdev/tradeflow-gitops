@@ -1,0 +1,10 @@
+# 사용자 제공 Auth Token으로 공식 버전을 사용합니다. Pod 1개·4566 포트·전용 PVC 1Gi.
+image:
+  repository: tradeflow-localstack
+  tag: "2026.11.3"
+  pullPolicy: Never
+service:
+  port: 4566
+persistence:
+  size: 1Gi
+resources: {}

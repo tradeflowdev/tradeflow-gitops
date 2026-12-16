@@ -1,0 +1,69 @@
+# SQS 전용 로컬 에뮬레이터입니다. AWS 실행 권한이나 Docker 소켓은 공급하지 않습니다.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+spec:
+  replicas: 1
+  # 단일 PVC를 두 인스턴스가 동시에 쓰지 않도록 교체 후 새 Pod를 시작합니다.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name | quote }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: {{ .Release.Name | quote }}
+      annotations:
+        # 시작 훅 변경도 새 Pod에서 적용합니다.
+        checksum/init: {{ .Files.Get "files/init-sqs.sh" | sha256sum }}
+    spec:
+      containers:
+        - name: localstack
+          image: {{ printf "%s:%s" (required "image.repository를 지정해 주세요." .Values.image.repository) (required "image.tag를 지정해 주세요." .Values.image.tag) | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.port }}
+          env:
+            # 계정 토큰은 이미지·values에 넣지 않고 전용 Secret에서만 읽습니다.
+            - name: LOCALSTACK_AUTH_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-auth-secret
+                  key: LOCALSTACK_AUTH_TOKEN
+            # 초기 메시징은 SQS만 사용합니다. SNS는 필요성이 생길 때 검토합니다.
+            - name: SERVICES
+              value: sqs
+            - name: PERSISTENCE
+              # 무료 환경에서는 메시지 보존을 가정하지 않고 시작 훅으로 큐만 재생성합니다.
+              value: "0"
+            # 요청한 주소로 Queue URL을 반환해 Pod와 호스트 양쪽에서 접속할 수 있게 합니다.
+            - name: SQS_ENDPOINT_STRATEGY
+              value: dynamic
+            - name: AWS_DEFAULT_REGION
+              value: ap-northeast-2
+          # 큐 생성 실패 시 트래픽을 받지 않습니다. 기본 kubelet 주기를 사용합니다.
+          readinessProbe:
+            exec:
+              command: [bash, -ec, "test -f /tmp/tradeflow-sqs-ready && awslocal sqs list-queues --region ap-northeast-2"]
+          {{- with .Values.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: init
+              mountPath: /etc/localstack/init/ready.d/10-tradeflow-sqs.sh
+              subPath: init-sqs.sh
+              readOnly: true
+            - name: data
+              mountPath: /var/lib/localstack
+      volumes:
+        - name: init
+          configMap:
+            name: {{ .Release.Name }}-init-config
+            defaultMode: 0755
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ .Release.Name }}-data-pvc

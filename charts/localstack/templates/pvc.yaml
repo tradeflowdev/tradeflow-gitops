@@ -1,0 +1,12 @@
+# Helm release 삭제만으로 검증 데이터를 없애지 않습니다. 기존 DB PVC와 별도 자원입니다.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ .Release.Name }}-data-pvc
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: {{ required "persistence.size를 지정해 주세요." .Values.persistence.size | quote }}
