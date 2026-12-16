@@ -1,7 +1,7 @@
 # 실전 Trading은 공통 Chart의 독립 release로 실행합니다. 모의 프로세스와 분리합니다.
 image:
   repository: tradeflow-trading
-  tag: local
+  tag: tf17-378da8f
   pullPolicy: Never
 
 env:
@@ -21,6 +21,7 @@ livenessProbe:
     path: /health/live
     port: http
 
-# 이번 조회 경로에는 테이블 변경이 없어 마이그레이션을 실행하지 않습니다.
+# 공통 메시징 테이블을 앱과 같은 이미지/DB 설정으로 먼저 적용합니다.
 migration:
-  enabled: false
+  enabled: true
+  command: ["alembic", "upgrade", "head"]
