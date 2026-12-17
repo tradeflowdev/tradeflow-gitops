@@ -46,3 +46,10 @@ jobs:
         run: |
           helm lint charts/localstack -f values/local/localstack.yaml
           helm template localstack charts/localstack -f values/local/localstack.yaml --namespace tradeflow > /dev/null
+      - name: Strategy API·수집 Worker Chart 검사
+        # 같은 이미지의 명령과 Worker Service 미생성 구성을 각각 렌더링합니다.
+        run: |
+          helm lint charts/app -f values/local/strategy-live.yaml
+          helm template strategy-live charts/app -f values/local/strategy-live.yaml --namespace tradeflow > /dev/null
+          helm lint charts/app -f values/local/strategy-market-live.yaml
+          helm template strategy-market-live charts/app -f values/local/strategy-market-live.yaml --namespace tradeflow > /dev/null
