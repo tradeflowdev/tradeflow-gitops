@@ -1,0 +1,30 @@
+# 로컬 실전 Strategy API/수집 Worker는 같은 이미지와 자체 DB를 사용합니다.
+image:
+  repository: tradeflow-strategy
+  tag: tf20
+  pullPolicy: Never
+replicaCount: 1
+existingSecretPurpose: env
+secretFiles: {}
+resources: {}
+env:
+  TRADEFLOW_STRATEGY_MODE: live
+  # 아래 두 종목은 로컬 개발·검증용입니다. 코드에 고정한 운영 구독 목록이 아닙니다.
+  TRADEFLOW_STRATEGY_MARKET_SCOPE: configured
+  TRADEFLOW_STRATEGY_MARKET_CODES: KRW-BTC,KRW-ETH
+  TRADEFLOW_STRATEGY_CANDLE_HISTORY_COUNT: "200"
+  TRADEFLOW_STRATEGY_MARKET_REFRESH_SECONDS: "300"
+  TRADEFLOW_STRATEGY_CANDLE_REST_CHECK_SECONDS: "3"
+  TRADEFLOW_STRATEGY_CANDLE_INITIAL_CONFIRM_DELAY_SECONDS: "3"
+  TRADEFLOW_STRATEGY_WEBSOCKET_RECONNECT_SECONDS: "5"
+  # 공식 candle 그룹10회/초보다 낮은 로컬 요청 간격입니다.
+  TRADEFLOW_STRATEGY_PUBLIC_REST_SPACING_SECONDS: "0.125"
+
+command: ["uvicorn", "tradeflow_strategy.main:app", "--host", "0.0.0.0", "--port", "8000"]
+livenessProbe:
+  httpGet:
+    path: /health/live
+    port: http
+migration:
+  enabled: true
+  command: ["alembic", "upgrade", "head"]

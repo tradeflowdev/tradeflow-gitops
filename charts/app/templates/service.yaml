@@ -1,3 +1,4 @@
+{{- if .Values.service.enabled }}
 # 다른 Pod가 앱에 접근할 고정 이름과 포트를 제공합니다.
 apiVersion: v1
 kind: Service
@@ -17,3 +18,4 @@ spec:
       # Service가 요청받는 포트와 실제 앱에 전달할 포트입니다.
       port: {{ .Values.service.port }}
       targetPort: {{ .Values.containerPort }}
+{{- end }}
